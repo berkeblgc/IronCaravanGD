@@ -1,0 +1,33 @@
+# Iron Caravan — Oyun Tasarım Dokümanı (GDD)
+
+## 1. High Concept
+Iron Caravan, kanyonlardaki dallanan ray ağında renk kodlu istasyonlar arasında dinamik vagon zinciriyle yolcu ve VIP kargo taşıdığımız, yüksek tempolu izometrik bir 3D tren lojistik oyunudur. Oyuncu makasları doğru zamanda yönlendirerek taşmak üzere olan istasyon kuyruklarını boşaltır, hatalı sapaklarda bedelli geri sarma mekaniğiyle hattı kurtarır.
+
+## 2. Core Loops (Temel Oyun Döngüsü)
+- Mikro Döngü: Makasa yaklaşırken yön seç -> Yanlış sapakta puan/süre bedeliyle rotayı geri sar -> İstasyondan geçerken renk eşleşmesine göre otomatik yolcu indir/bindir -> Vagon kapasitesi ile tren hızı dengesini koru.
+- Makro Döngü: İstasyonlar taşmadan ve VIP kargo süreleri dolmadan hedef teslimat kotasına ulaş -> Yeni vagonlar ve yüksek kombo çarpanları kazanarak hızlanan yolcu akışına karşı hayatta kal.
+
+## 3. MVP (Kontroller ve Temel Mekanikler)
+Kontroller:
+- A / D (veya Ok Tuşları): Yaklaşan makasta sol/sağ rota seçimi (Graph<T> tabanlı ray ağı).
+- Z: Rota geçmişini bedelli olarak geriye sarma / Undo (ArrayStack<T> — LIFO).
+- Space: Vagon zincirine dinamik vagon ekleme ve çıkarma (DoublyLinkedList<T>).
+
+Temel Mekanikler:
+- Renk Eşleşmeli Otomatik Biniş (RingQueue<T> <-> DoublyLinkedList<T>): Kırmızı, Mavi ve Sarı istasyonlarda sıraya dizilen 3D yolcular (FIFO), tren istasyondan geçerken otomatik olarak vagonlara yüklenir ve hedef renkteki istasyonda indirilerek puan kazandırır.
+- İstasyon Taşma Gerilimi & VIP Kargo: İstasyonlara periyodik yeni yolcular gelir; kapasite dolmaya yaklaştığında görsel alarm yanıp söner. Kuyruğa düşen süreli altın VIP kargolar zamanında teslim edilirse ekstra puan veya yeni vagon sağlar.
+- Vagon Ağırlığı ve Taktiksel Geri Sarma (ArrayStack<T>): Vagon sayısı arttıkça tek seferde taşınan yolcu ve kombo puanı artar ancak tren yavaşlar; yanlış sapağa girildiğinde Z tuşu yığıttan geçmişi çekerek treni geri sarar.
+
+## 4. Win / Lose Conditions (Kazanma ve Kaybetme Koşulları)
+- Kazanma: Belirlenen hedef teslimat kotasına veya puan sınırına istasyonlar taşmadan ulaşmak (VIP teslimatlar ve kesintisiz kombolar yüksek skor sağlar).
+- Kaybetme: Herhangi bir istasyon kuyruğunun kapasitesinin dolup taşması (Queue Overflow) veya süre dolduğunda hedef teslimat kotasının tamamlanamaması.
+
+## 5. Visual and Auditory Style (Görsel ve İşitsel Stil)
+- Görsel: Yüksek açılı izometrik kamera, temiz okunabilir Low-Poly 3D stil. Sıcak kanyon tonları üzerinde renk kodlu istasyonlar (Kırmızı/Mavi/Sarı), peronda sıraya dizilen 3D yolcu küpleri, istasyon üstü taşma uyarı barları ve sade HUD göstergeleri.
+- İşitsel: Ritmik ray/tekerlek tıkırtısı, makas değişiminde metalik klik, otomatik yolcu indirme/bindirmede yükselen kombo tonları, geri sarmada ters mekanik efekt ve istasyon taşma uyarısında acil durum zili.
+
+## 6. Out of Box (Kapsam Dışı)
+- Serbest ray inşaatı (Sandbox/Tycoon) ve arazi düzenleme.
+- Çok oyunculu (Multiplayer) modlar ve çevrimiçi liderlik tabloları.
+- Raydan çıkma fiziği, çarpışma hasarı ve yakıt/kömür ekonomisi.
+- Hikâye modu, sinematikler, prosedürel harita üretimi ve mobil destek.
