@@ -19,6 +19,8 @@ namespace Game.Runtime
 
         private ArrayStack<Transform> _routeHistory;
         private bool _isRewinding = false;
+        public int PreferredDirection => _preferredDirection;
+        public bool IsRewinding => _isRewinding;
 
         private void Start()
         {

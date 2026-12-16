@@ -25,6 +25,7 @@ namespace Game.Runtime
         public int TotalDelivered { get; private set; }
         public int PassengerCount => _passengerCount;
         public int CurrentCapacity => Mathf.Min(wagonCount * passengersPerWagon, MaxHardCapacity);
+        public PassengerData GetPassengerAt(int index) => _passengers[index];
 
         private void Update()
         {

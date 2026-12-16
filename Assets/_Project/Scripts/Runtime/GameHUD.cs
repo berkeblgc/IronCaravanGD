@@ -4,8 +4,15 @@ namespace Game.Runtime
 {
     public class GameHUD : MonoBehaviour
     {
+        private static readonly StationColor[] AllColors =
+        {
+            StationColor.Red,
+            StationColor.Blue,
+            StationColor.Yellow
+        };
+
         [SerializeField] private TrainCargo trainCargo;
-        [SerializeField] private float stationLabelHeight = 2.2f;
+        [SerializeField] private LocomotiveController locomotive;
 
         private Station[] _stations;
         private Camera _mainCam;
@@ -13,6 +20,8 @@ namespace Game.Runtime
         private GUIStyle _topTextStyle;
         private GUIStyle _hintStyle;
         private GUIStyle _stationStyle;
+        private GUIStyle _slotTextStyle;
+        private GUIStyle _directionStyle;
         private GUIStyle _endTitleStyle;
         private GUIStyle _endBodyStyle;
         private GUIStyle _buttonStyle;
@@ -24,6 +33,9 @@ namespace Game.Runtime
 
             if (trainCargo == null)
                 trainCargo = FindFirstObjectByType<TrainCargo>();
+
+            if (locomotive == null)
+                locomotive = FindFirstObjectByType<LocomotiveController>();
 
             _stations = FindObjectsByType<Station>(FindObjectsSortMode.None);
         }
@@ -55,6 +67,22 @@ namespace Game.Runtime
             };
             _stationStyle.normal.textColor = Color.white;
 
+            _slotTextStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 11,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
+            };
+            _slotTextStyle.normal.textColor = Color.black;
+
+            _directionStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 13,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
+            };
+            _directionStyle.normal.textColor = Color.white;
+
             _endTitleStyle = new GUIStyle(GUI.skin.label)
             {
                 fontSize = 32,
@@ -84,7 +112,9 @@ namespace Game.Runtime
             InitStyles();
 
             DrawStationBadges();
+            DrawLocomotiveDirection();
             DrawTopBar();
+            DrawTrainCargoSlots();
             DrawControlHints();
 
             if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing)
@@ -95,8 +125,8 @@ namespace Game.Runtime
 
         private void DrawTopBar()
         {
-            float barHeight = 52f;
-            DrawSolidRect(new Rect(0, 0, Screen.width, barHeight), new Color(0.08f, 0.08f, 0.1f, 0.85f));
+            float barHeight = 46f;
+            DrawSolidRect(new Rect(0, 0, Screen.width, barHeight), new Color(0.08f, 0.08f, 0.1f, 0.92f));
 
             int score = trainCargo != null ? trainCargo.Score : 0;
             int delivered = trainCargo != null ? trainCargo.TotalDelivered : 0;
@@ -116,12 +146,89 @@ namespace Game.Runtime
             GUI.Label(new Rect(colWidth * 3f, 0, colWidth, barHeight), $"TREN YÜKÜ: {load} / {capacity}", _topTextStyle);
         }
 
-        private void DrawControlHints()
+        private void DrawTrainCargoSlots()
         {
-            float h = 32f;
-            Rect rect = new Rect(0, Screen.height - h, Screen.width, h);
-            DrawSolidRect(rect, new Color(0.08f, 0.08f, 0.1f, 0.7f));
-            GUI.Label(rect, "[A / D] Makas Yönü   |   [Space / Backspace] Vagon Ekle - Çıkar   |   [Z] Geri Sar (-50 Puan)", _hintStyle);
+            if (trainCargo == null) return;
+
+            int capacity = trainCargo.CurrentCapacity;
+            int load = trainCargo.PassengerCount;
+            if (capacity <= 0) return;
+
+            float slotW = 30f;
+            float slotH = 22f;
+            float gap = 6f;
+            float totalW = (capacity * slotW) + ((capacity - 1) * gap);
+            float barW = totalW + 24f;
+            float barX = Mathf.Round((Screen.width - barW) * 0.5f);
+            float barY = 50f;
+
+            DrawSolidRect(new Rect(barX, barY, barW, 34f), new Color(0.08f, 0.08f, 0.1f, 0.85f));
+
+            float startX = barX + 12f;
+            float slotY = barY + 6f;
+
+            for (int i = 0; i < capacity; i++)
+            {
+                Rect slotRect = new Rect(startX + i * (slotW + gap), slotY, slotW, slotH);
+
+                if (i < load)
+                {
+                    PassengerData p = trainCargo.GetPassengerAt(i);
+
+                    if (p.IsVIP)
+                    {
+                        Rect border = new Rect(slotRect.x - 2f, slotRect.y - 2f, slotRect.width + 4f, slotRect.height + 4f);
+                        DrawSolidRect(border, new Color(1f, 0.85f, 0.1f, 1f));
+                    }
+
+                    DrawSolidRect(slotRect, GetStationUnityColor(p.TargetColor));
+
+                    string text = p.IsVIP
+                        ? $"{Mathf.CeilToInt(p.TimeRemaining)}s"
+                        : GetColorShortLabel(p.TargetColor);
+
+                    GUI.Label(slotRect, text, _slotTextStyle);
+                }
+                else
+                {
+                    DrawSolidRect(slotRect, new Color(0.28f, 0.29f, 0.34f, 0.95f));
+                }
+            }
+        }
+
+        private void DrawLocomotiveDirection()
+        {
+            if (_mainCam == null || locomotive == null) return;
+            if (!locomotive.IsRewinding && locomotive.PreferredDirection == 0) return;
+
+            Vector3 worldPos = locomotive.transform.position + Vector3.up * 2.5f;
+            Vector3 screenPos = _mainCam.WorldToScreenPoint(worldPos);
+            if (screenPos.z <= 0f) return;
+
+            string text;
+            Color bgColor;
+
+            if (locomotive.IsRewinding)
+            {
+                text = "◄◄ GERİ SARILIYOR";
+                bgColor = new Color(0.85f, 0.25f, 0.15f, 0.92f);
+            }
+            else if (locomotive.PreferredDirection == -1)
+            {
+                text = "◄ SOL MAKAS";
+                bgColor = new Color(0.15f, 0.65f, 0.35f, 0.92f);
+            }
+            else
+            {
+                text = "SAĞ MAKAS ►";
+                bgColor = new Color(0.15f, 0.65f, 0.35f, 0.92f);
+            }
+
+            float w = 135f;
+            float h = 26f;
+            Rect rect = new Rect(Mathf.Round(screenPos.x - w * 0.5f), Mathf.Round((Screen.height - screenPos.y) - h), w, h);
+            DrawSolidRect(rect, bgColor);
+            GUI.Label(rect, text, _directionStyle);
         }
 
         private void DrawStationBadges()
@@ -133,30 +240,78 @@ namespace Game.Runtime
                 Station st = _stations[i];
                 if (st == null) continue;
 
-                Vector3 worldPos = st.transform.position + Vector3.up * stationLabelHeight;
+                Vector3 worldPos = st.transform.position + st.HudOffset;
                 Vector3 screenPos = _mainCam.WorldToScreenPoint(worldPos);
-
                 if (screenPos.z <= 0f) continue;
 
-                float x = screenPos.x - 65f;
-                float y = (Screen.height - screenPos.y) - 24f;
-                Rect boxRect = new Rect(x, y, 130f, 44f);
+                float w = 152f;
+                float h = 56f;
+                float screenY = Screen.height - screenPos.y;
 
-                DrawSolidRect(boxRect, new Color(0.1f, 0.1f, 0.12f, 0.85f));
-                DrawSolidRect(new Rect(x, y, 130f, 5f), GetStationUnityColor(st.Color));
+                float x = Mathf.Round(Mathf.Clamp(screenPos.x - w * 0.5f, 8f, Screen.width - w - 8f));
+                float y = Mathf.Round(Mathf.Clamp(screenY - h * 0.5f, 52f, Screen.height - 46f - h));
 
-                string label = $"{st.StationName}\nKuyruk: {st.CurrentCount} / {st.MaxCapacity}";
-                GUI.Label(new Rect(x, y + 5f, 130f, 38f), label, _stationStyle);
+                DrawSolidRect(new Rect(x, y, w, h), new Color(0.1f, 0.1f, 0.13f, 0.88f));
+                DrawSolidRect(new Rect(x, y, w, 4f), GetStationUnityColor(st.Color));
+
+                string title = $"{st.StationName} ({st.CurrentCount}/{st.MaxCapacity})";
+                GUI.Label(new Rect(x, y + 6f, w, 22f), title, _stationStyle);
+
+                DrawWaitingSlots(st, x + 10f, y + 32f);
+
+                if (st.WaitingVipCount > 0)
+                {
+                    Rect vipRect = new Rect(x + w - 40f, y + 31f, 32f, 17f);
+                    DrawSolidRect(vipRect, new Color(1f, 0.82f, 0.1f, 1f));
+                    GUI.Label(vipRect, "VIP", _slotTextStyle);
+                }
 
                 if (st.OverflowProgress > 0f)
                 {
-                    Rect barBg = new Rect(x, y + 46f, 130f, 10f);
-                    Rect barFill = new Rect(x, y + 46f, 130f * st.OverflowProgress, 10f);
-                    DrawSolidRect(barBg, new Color(0.2f, 0f, 0f, 0.9f));
+                    Rect barBg = new Rect(x, y + h + 2f, w, 8f);
+                    Rect barFill = new Rect(x, y + h + 2f, w * st.OverflowProgress, 8f);
+                    DrawSolidRect(barBg, new Color(0.25f, 0f, 0f, 0.9f));
                     DrawSolidRect(barFill, new Color(1f, 0.15f, 0.15f, 1f));
                 }
             }
         }
+
+        private void DrawWaitingSlots(Station st, float startX, float startY)
+        {
+            float size = 15f;
+            float gap = 4f;
+            int slotIndex = 0;
+
+            for (int c = 0; c < AllColors.Length; c++)
+            {
+                int count = st.GetWaitingCount(AllColors[c]);
+                Color unityColor = GetStationUnityColor(AllColors[c]);
+
+                for (int k = 0; k < count && slotIndex < st.MaxCapacity; k++)
+                {
+                    Rect slot = new Rect(startX + slotIndex * (size + gap), startY, size, size);
+                    DrawSolidRect(slot, unityColor);
+                    slotIndex++;
+                }
+            }
+
+            Color emptyColor = new Color(0.25f, 0.26f, 0.3f, 0.9f);
+            while (slotIndex < st.MaxCapacity)
+            {
+                Rect slot = new Rect(startX + slotIndex * (size + gap), startY, size, size);
+                DrawSolidRect(slot, emptyColor);
+                slotIndex++;
+            }
+        }
+
+        private void DrawControlHints()
+        {
+            float h = 32f;
+            Rect rect = new Rect(0, Screen.height - h, Screen.width, h);
+            DrawSolidRect(rect, new Color(0.08f, 0.08f, 0.1f, 0.82f));
+            GUI.Label(rect, "[A / D] Makas Yönü   |   [Space / Backspace] Vagon Ekle - Çıkar   |   [Z] Geri Sar (-50 Puan)", _hintStyle);
+        }
+
         private void DrawEndScreen()
         {
             bool isWin = GameManager.Instance.State == GameState.Won;
@@ -181,6 +336,18 @@ namespace Game.Runtime
                 GameManager.Instance.RestartGame();
             }
         }
+
+        private string GetColorShortLabel(StationColor color)
+        {
+            return color switch
+            {
+                StationColor.Red => "K",
+                StationColor.Blue => "M",
+                StationColor.Yellow => "S",
+                _ => ""
+            };
+        }
+
         private Color GetStationUnityColor(StationColor color)
         {
             return color switch
@@ -191,6 +358,7 @@ namespace Game.Runtime
                 _ => Color.white
             };
         }
+
         private void DrawSolidRect(Rect rect, Color color)
         {
             Color prev = GUI.color;
