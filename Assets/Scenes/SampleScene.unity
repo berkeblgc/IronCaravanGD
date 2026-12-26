@@ -359,10 +359,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 805f3486c4b60ab44aed26fd55a616a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  spacing: 2.2
   locomotive: {fileID: 1751057528}
   wagonPrefab: {fileID: 647782242213998425, guid: 1a5ead5b4dfbeeb408dc8a4f6b0ce1b7, type: 3}
   startingWagons: 2
+  startingSpareWagons: 1
+  maxWagons: 6
+  firstWagonSpacing: 3.5
+  spacing: 2.2
+  wagonHeight: 0.2
+  axleHalfDistance: 0.85
 --- !u!4 &154657328
 Transform:
   m_ObjectHideFlags: 0
@@ -664,6 +669,7 @@ GameObject:
   m_Component:
   - component: {fileID: 230622707}
   - component: {fileID: 230622708}
+  - component: {fileID: 2100000001}
   m_Layer: 0
   m_Name: Istasyon_Kirmizi
   m_TagString: Untagged
@@ -703,10 +709,7 @@ MonoBehaviour:
   hudOffset: {x: -25, y: -1.5, z: 9}
   stationColor: 0
   maxCapacity: 5
-  spawnInterval: 4
   overflowLimitSeconds: 6
-  vipSpawnChance: 0.25
-  vipTimeLimit: 25
 --- !u!1001 &280475494
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1168,6 +1171,7 @@ MonoBehaviour:
   segmentLength: 1
   trackYOffset: 0.02
   modelYRotationOffset: 0
+  cornerLength: 1.8
 --- !u!4 &348536285 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 902548708318be34581841cff11d7e4b, type: 3}
@@ -2267,6 +2271,7 @@ GameObject:
   m_Component:
   - component: {fileID: 528627195}
   - component: {fileID: 528627196}
+  - component: {fileID: 2100000002}
   m_Layer: 0
   m_Name: Istasyon_Mavi
   m_TagString: Untagged
@@ -2306,10 +2311,7 @@ MonoBehaviour:
   hudOffset: {x: 17, y: 1.5, z: 4.5}
   stationColor: 1
   maxCapacity: 5
-  spawnInterval: 4
   overflowLimitSeconds: 6
-  vipSpawnChance: 0.25
-  vipTimeLimit: 25
 --- !u!1001 &532153607
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3773,6 +3775,8 @@ GameObject:
   - component: {fileID: 942003484}
   - component: {fileID: 942003483}
   - component: {fileID: 942003485}
+  - component: {fileID: 942003486}
+  - component: {fileID: 942003487}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -3792,9 +3796,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 349a4336906fd9b48af412e1f15c2f03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  targetDeliveries: 15
-  shiftDurationSeconds: 120
+  shifts:
+  - {fileID: 11400000, guid: 9177ce9ca4e868493a4e6dc57af8e2b7, type: 2}
+  - {fileID: 11400000, guid: 5b6f61fc58442bc2a975a252118d3263, type: 2}
+  - {fileID: 11400000, guid: 8f16ce45b4aefbd9c582f9d9ec8ad112, type: 2}
   rewindScoreCost: 50
+  rewindTimeCost: 3
 --- !u!4 &942003484
 Transform:
   m_ObjectHideFlags: 0
@@ -3824,6 +3831,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   trainCargo: {fileID: 0}
   locomotive: {fileID: 0}
+  font: {fileID: 12800000, guid: cdf606e5b85b7f4bf25748b9a63aef39, type: 3}
+  panelTexture: {fileID: 2800000, guid: ac137bd78aafbd8f6558151818babacb, type: 3}
+  outlineTexture: {fileID: 2800000, guid: 321f7b85c06098234696e23e1ab944cc, type: 3}
+  flapTexture: {fileID: 2800000, guid: b88111be9395da2e8ceba79d6fdeb8ba, type: 3}
+  ticketTexture: {fileID: 2800000, guid: a5fda309f9cef6e04326e33ed26b2b7a, type: 3}
+  keyTexture: {fileID: 2800000, guid: 4b0520cbb4b728bae8c6dcbc75561da6, type: 3}
+  arrowTexture: {fileID: 2800000, guid: 58cc649cfcedccb4fd4d09ef7bdc1e16, type: 3}
+  starTexture: {fileID: 2800000, guid: 7009c6f4fabd778da758417907119ba3, type: 3}
+  locoTexture: {fileID: 2800000, guid: 997ec6e5277120f8b3c6422659aa138b, type: 3}
+  stampTexture: {fileID: 2800000, guid: 7a3f9825f0ea89d3c98c4d33480a6108, type: 3}
 --- !u!1001 &943857949
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4827,6 +4844,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1381482269}
   - component: {fileID: 1381482270}
+  - component: {fileID: 2100000003}
   m_Layer: 0
   m_Name: Istasyon_Sari
   m_TagString: Untagged
@@ -4866,10 +4884,7 @@ MonoBehaviour:
   hudOffset: {x: -14, y: 0, z: -4.5}
   stationColor: 2
   maxCapacity: 5
-  spawnInterval: 4
   overflowLimitSeconds: 6
-  vipSpawnChance: 0.25
-  vipTimeLimit: 25
 --- !u!4 &1395363826 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 113e2688dbf531249822eec319b43900, type: 3}
@@ -6398,6 +6413,8 @@ MonoBehaviour:
   network: {fileID: 340610422}
   startingStation: {fileID: 1554099194}
   trainCargo: {fileID: 0}
+  axleDistance: 1.7
+  rewindHoldDelay: 0.4
 --- !u!114 &1751057530
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6417,6 +6434,7 @@ MonoBehaviour:
   pointsPerPassenger: 100
   comboBonusPerExtra: 50
   vipBonusPoints: 250
+  maxStreakMultiplier: 4
 --- !u!4 &1756961347 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 32e3ac3502fda5e459f372672bdd33a5, type: 3}
@@ -7603,6 +7621,116 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: c1206fe1f869cea4f9de6b35a80154a3, type: 3}
   m_PrefabInstance: {fileID: 544896187}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &942003486
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 942003482}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48ec8084fcf0379e8f64fd1453bc4a84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  clips:
+  - {fileID: 8300000, guid: 5aea9e66757287486e910e61a0b1d019, type: 3}
+  - {fileID: 8300000, guid: e416da6e8b23903fecb981a88890c47d, type: 3}
+  - {fileID: 8300000, guid: 0ac0f5074573ad4a683b878a01b2a8b4, type: 3}
+  - {fileID: 8300000, guid: 6eaf3296f691dce12a0bbb732d4bb97b, type: 3}
+  - {fileID: 8300000, guid: 638f3a33629abe177e093855b66b3cf7, type: 3}
+  - {fileID: 8300000, guid: b2cbaaa24b19da7842a94b1045fa538d, type: 3}
+  - {fileID: 8300000, guid: c594841279f2f3d9fccc70e0564e96e2, type: 3}
+  - {fileID: 8300000, guid: e15edaf22b19f0e60bdee7d0ae52af4d, type: 3}
+  - {fileID: 8300000, guid: 7eb9f85fd3d53a3203e408bf8c08ff28, type: 3}
+  - {fileID: 8300000, guid: a218bebdcb05ff01af4fbb148626b3aa, type: 3}
+  - {fileID: 8300000, guid: f746a5b2d8e66cc4abf1a73fe719fe84, type: 3}
+  trackLoop: {fileID: 8300000, guid: 1326be41b8221862fe8faa42ba880d8d, type: 3}
+  effectVolume: 0.7
+  loopVolume: 0.25
+--- !u!114 &942003487
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 942003482}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a8f59040d22e4c2a27233857c396a10, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  secondsPerMessage: 2.2
+  secondsWhenBusy: 0.9
+--- !u!114 &2100000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 230622706}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 003ce81e3df1c92ebd7e4bd63104005a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  personPrefabs:
+  - {fileID: 919132149155446097, guid: 14917827f39fbd424c1ade97aaad1ca2, type: 3}
+  - {fileID: 919132149155446097, guid: 3b52cb8b63e12c5c9850e365953e4e06, type: 3}
+  vipPrefab: {fileID: 919132149155446097, guid: 61f731f68efef8015713df9e33f92540, type: 3}
+  colorMaterials:
+  - {fileID: 2100000, guid: 767eaab973358e544aad72ba03f106be, type: 2}
+  - {fileID: 2100000, guid: 555a0f4be5a2fca44b8a1105618b883c, type: 2}
+  - {fileID: 2100000, guid: 015f92a251981c3478ff1b4c397ec54a, type: 2}
+  firstPosition: {x: -1.8, y: 0.05, z: 1.7}
+  gap: 1
+  personScale: 1.5
+--- !u!114 &2100000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 528627194}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 003ce81e3df1c92ebd7e4bd63104005a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  personPrefabs:
+  - {fileID: 919132149155446097, guid: 14917827f39fbd424c1ade97aaad1ca2, type: 3}
+  - {fileID: 919132149155446097, guid: 3b52cb8b63e12c5c9850e365953e4e06, type: 3}
+  vipPrefab: {fileID: 919132149155446097, guid: 61f731f68efef8015713df9e33f92540, type: 3}
+  colorMaterials:
+  - {fileID: 2100000, guid: 767eaab973358e544aad72ba03f106be, type: 2}
+  - {fileID: 2100000, guid: 555a0f4be5a2fca44b8a1105618b883c, type: 2}
+  - {fileID: 2100000, guid: 015f92a251981c3478ff1b4c397ec54a, type: 2}
+  firstPosition: {x: -1.8, y: 0.05, z: 1.7}
+  gap: 1
+  personScale: 1.5
+--- !u!114 &2100000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1381482268}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 003ce81e3df1c92ebd7e4bd63104005a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  personPrefabs:
+  - {fileID: 919132149155446097, guid: 14917827f39fbd424c1ade97aaad1ca2, type: 3}
+  - {fileID: 919132149155446097, guid: 3b52cb8b63e12c5c9850e365953e4e06, type: 3}
+  vipPrefab: {fileID: 919132149155446097, guid: 61f731f68efef8015713df9e33f92540, type: 3}
+  colorMaterials:
+  - {fileID: 2100000, guid: 767eaab973358e544aad72ba03f106be, type: 2}
+  - {fileID: 2100000, guid: 555a0f4be5a2fca44b8a1105618b883c, type: 2}
+  - {fileID: 2100000, guid: 015f92a251981c3478ff1b4c397ec54a, type: 2}
+  firstPosition: {x: 3.6, y: 0.05, z: -1.2}
+  gap: 1
+  personScale: 1.5
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

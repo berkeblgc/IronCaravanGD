@@ -1,3 +1,7 @@
+// Trenin yükü: hangi yolcular içeride, kapasite kaç, puan ne kadar?
+// İstasyona varınca önce indirir, sonra bindirir.
+
+using System;
 using UnityEngine;
 
 namespace Game.Runtime
@@ -7,7 +11,7 @@ namespace Game.Runtime
         [Header("Vagon ve Kapasite")]
         [SerializeField] private int wagonCount = 2;
         [SerializeField] private int passengersPerWagon = 2;
-        private const int MaxHardCapacity = 24;
+        private const int MaxHardCapacity = 24; // Dizinin boyutu: tren ne kadar uzarsa uzasın üst sınır
 
         [Header("Ağırlık - Hız Dengesi")]
         [SerializeField] private float speedPenaltyPerWagon = 0.4f;
@@ -17,95 +21,147 @@ namespace Game.Runtime
         [SerializeField] private int pointsPerPassenger = 100;
         [SerializeField] private int comboBonusPerExtra = 50;
         [SerializeField] private int vipBonusPoints = 250;
+        [SerializeField] private int maxStreakMultiplier = 4;
 
+        // Sabit boyutlu dizi: oyun sırasında yeni bellek ayrılmaz.
         private readonly PassengerData[] _passengers = new PassengerData[MaxHardCapacity];
         private int _passengerCount = 0;
 
+        // VIP zamanında teslim edilince haber verir. TrainManager dinler ve depoya vagon ekler.
+        public event Action VipDelivered;
+
         public int Score { get; private set; }
         public int TotalDelivered { get; private set; }
+
+        // Seri: üst üste teslimat yapılan istasyon sayısı. Puanı çarpan olarak büyütür.
+        public int Streak { get; private set; }
+        public int StreakMultiplier => Mathf.Clamp(Streak, 1, maxStreakMultiplier);
+
         public int PassengerCount => _passengerCount;
         public int CurrentCapacity => Mathf.Min(wagonCount * passengersPerWagon, MaxHardCapacity);
         public PassengerData GetPassengerAt(int index) => _passengers[index];
+
+        // Dolu vagon sökülemez. Yoksa oyuncu yolcuyu alıp vagonu atarak bedava hızlanırdı.
+        public bool CanRemoveWagon => _passengerCount <= (wagonCount - 1) * passengersPerWagon;
 
         private void Update()
         {
             if (!GameManager.IsPlaying) return;
 
+            // Trendeki VIP'lerin süresini azalt.
             for (int i = 0; i < _passengerCount; i++)
             {
-                if (_passengers[i].IsVIP)
+                if (!_passengers[i].IsVIP) continue;
+
+                _passengers[i].TimeRemaining -= Time.deltaTime;
+                if (_passengers[i].TimeRemaining <= 0f)
                 {
-                    _passengers[i].TimeRemaining -= Time.deltaTime;
-                    if (_passengers[i].TimeRemaining <= 0f)
-                    {
-                        _passengers[i].IsVIP = false;
-                        _passengers[i].TimeRemaining = 0f;
-                        Debug.LogWarning($"[VIP SÜRESİ DOLDU] {_passengers[i].TargetColor} hedefindeki VIP bonusu kaçtı!");
-                    }
+                    // Süresi dolan VIP kaybolmaz, normal yolcu olur. Sadece ödülü kaçar.
+                    _passengers[i].IsVIP = false;
+                    _passengers[i].TimeRemaining = 0f;
+                    GameEvents.SendTelegraph("VIP süresi doldu, ödül kaçtı!");
                 }
             }
         }
+
+        // TrainManager vagon takıp söktükçe çağırır.
         public void SetWagonCount(int newCount)
         {
             wagonCount = Mathf.Max(0, newCount);
-            Debug.Log($"[TREN YÜKÜ] Vagon: {wagonCount} | Yeni Kapasite: {CurrentCapacity}");
         }
 
+        // Her vagon treni biraz yavaşlatır: çok kapasite mi, çok hız mı kararı buradan doğar.
         public float GetAdjustedSpeed(float baseSpeed)
         {
             return Mathf.Max(minSpeed, baseSpeed - (wagonCount * speedPenaltyPerWagon));
         }
-        public void ApplyRewindPenalty(int cost)
+
+        // Geri sarmanın bedeli: puan yeterliyse puandan, değilse süreden düşer. Seri de bozulur.
+        public void ApplyRewindPenalty(int scoreCost, float timeCost)
         {
-            Score = Mathf.Max(0, Score - cost);
-            Debug.LogWarning($"[UNDO BEDELİ] -{cost} puan | Güncel Skor: {Score}");
+            Streak = 0;
+            if (Score >= scoreCost)
+            {
+                Score -= scoreCost;
+                GameEvents.SendTelegraph($"Geri sarma: -{scoreCost} puan");
+            }
+            else if (GameManager.Instance != null)
+            {
+                GameManager.Instance.SpendTime(timeCost);
+                GameEvents.SendTelegraph($"Geri sarma: puan yetmedi, -{timeCost:0} saniye");
+            }
         }
 
+        // Lokomotif bir istasyona varınca çağırır.
         public void ProcessStation(Station station)
         {
-            int deliveredNow = 0;
-            int vipDeliveredNow = 0;
-            int boardedNow = 0;
+            UnloadPassengers(station);
 
+            // Son teslimat vardiyayı kazandırdıysa artık yolcu almaya gerek yok.
+            if (GameManager.IsPlaying) BoardPassengers(station);
+        }
+
+        private void UnloadPassengers(Station station)
+        {
+            int delivered = 0;
+            int vipDelivered = 0;
+
+            // Sondan başa gidiyoruz, çünkü inen yolcunun yerine son yolcuyu taşıyoruz.
+            // Baştan gitseydik taşınan yolcu kontrol edilmeden atlanabilirdi.
             for (int i = _passengerCount - 1; i >= 0; i--)
             {
-                if (_passengers[i].TargetColor == station.Color)
-                {
-                    if (_passengers[i].IsVIP)
-                        vipDeliveredNow++;
+                if (_passengers[i].TargetColor != station.Color) continue;
 
-                    _passengerCount--;
-                    _passengers[i] = _passengers[_passengerCount];
-                    _passengers[_passengerCount] = default;
-                    deliveredNow++;
-                }
+                if (_passengers[i].IsVIP) vipDelivered++;
+
+                // "Swap-remove": sırayı kaydırmadan O(1)'de silme.
+                _passengerCount--;
+                _passengers[i] = _passengers[_passengerCount];
+                _passengers[_passengerCount] = default;
+                delivered++;
             }
 
-            if (deliveredNow > 0)
+            if (delivered == 0)
             {
-                int earned = (deliveredNow * pointsPerPassenger)
-                           + ((deliveredNow - 1) * comboBonusPerExtra)
-                           + (vipDeliveredNow * vipBonusPoints);
-
-                Score += earned;
-                TotalDelivered += deliveredNow;
-
-                string vipNote = vipDeliveredNow > 0 ? $" ({vipDeliveredNow} VIP Bonus!)" : "";
-                Debug.Log($"[TESLİMAT - {station.StationName}] {deliveredNow} yolcu indi{vipNote} (+{earned} puan) | Toplam: {TotalDelivered} | Skor: {Score}");
-
-                GameManager.Instance?.CheckWinCondition(TotalDelivered, Score);
+                // Yolcu varken kimseyi indiremediysek seri bozulur. Boş tren cezalandırılmaz.
+                if (_passengerCount > 0) Streak = 0;
+                return;
             }
+
+            Streak++;
+            int earned = (delivered * pointsPerPassenger)
+                       + ((delivered - 1) * comboBonusPerExtra);
+            earned = earned * StreakMultiplier + vipDelivered * vipBonusPoints;
+
+            Score += earned;
+            TotalDelivered += delivered;
+
+            // Seri büyüdükçe teslimat sesi incelir.
+            GameEvents.PlaySound(SoundType.Deliver, 1f + 0.12f * (StreakMultiplier - 1));
+            GameEvents.SendTelegraph($"{station.StationName}: {delivered} yolcu indi, +{earned} puan");
+
+            for (int i = 0; i < vipDelivered; i++)
+            {
+                GameEvents.PlaySound(SoundType.Vip);
+                VipDelivered?.Invoke();
+            }
+
+            GameManager.Instance?.CheckWinCondition(TotalDelivered, Score);
+        }
+
+        private void BoardPassengers(Station station)
+        {
+            int boarded = 0;
+
+            // Yer olduğu sürece sıranın başındaki yolcuyu al.
             while (_passengerCount < CurrentCapacity && station.TryTakePassenger(out PassengerData incoming))
             {
                 _passengers[_passengerCount] = incoming;
                 _passengerCount++;
-                boardedNow++;
+                boarded++;
             }
 
-            if (boardedNow > 0)
-            {
-                Debug.Log($"[BİNİŞ - {station.StationName}] {boardedNow} yolcu bindi | Trendeki Yük: {_passengerCount}/{CurrentCapacity}");
-            }
+            if (boarded > 0) GameEvents.PlaySound(SoundType.Board);
         }
     }
 }
