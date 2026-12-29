@@ -22,11 +22,19 @@ namespace Game.Runtime
         Stamp     // Bitiş biletine mühür basıldı
     }
 
+    // Telgraf mesajının aciliyeti. Sayısı küçük olan önce gösterilir (MinHeap böyle çalışır).
+    public enum TelegraphPriority
+    {
+        Urgent = 0, // İstasyon taşmak üzere
+        Vip = 1,    // VIP yolcu bekliyor
+        Normal = 2  // Teslimat, geri sarma...
+    }
+
     public static class GameEvents
     {
         // Dinleyenler OnEnable'da += ile abone olur, OnDisable'da -= ile ayrılır.
         public static event Action<SoundType, float> SoundRequested;
-        public static event Action<string> TelegraphSent;
+        public static event Action<string, TelegraphPriority> TelegraphSent;
 
         // pitch: sesin inceliği. Kombo arttıkça teslimat sesi incelsin diye var.
         public static void PlaySound(SoundType sound, float pitch = 1f)
@@ -34,9 +42,10 @@ namespace Game.Runtime
             SoundRequested?.Invoke(sound, pitch); // ?. : dinleyen kimse yoksa hata verme
         }
 
-        public static void SendTelegraph(string message)
+        // priority verilmezse mesaj normal sayılır.
+        public static void SendTelegraph(string message, TelegraphPriority priority = TelegraphPriority.Normal)
         {
-            TelegraphSent?.Invoke(message);
+            TelegraphSent?.Invoke(message, priority);
         }
     }
 }

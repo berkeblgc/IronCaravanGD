@@ -20,6 +20,10 @@ namespace Game.Runtime
         private Transform _targetStation;  // Şu an gidilen düğüm
         private Transform _undoneRoute;    // Geri sarılarak vazgeçilen yol: hemen tekrar seçilmesin
 
+        // Seçim yapılmazsa tren bundan daha keskin bir dönüşe kendiliğinden girmez.
+        // Kızıl Gar - Mavi Depo rayı eklenince gerekti: yoksa tren kendi kendine karşıya geçiyordu.
+        private const float MaxAutoTurnAngle = 130f;
+
         // Rayın üstündeki gerçek konum. Model biraz yukarıda durduğu için transform'dan ayrı tutulur.
         private Vector3 _railPosition;
         private float _rideHeight;
@@ -34,6 +38,8 @@ namespace Game.Runtime
 
         public int PreferredDirection => _preferredDirection;
         public bool IsRewinding => _isRewinding;
+        public Transform CurrentNode => _currentStation; // Son geçilen düğüm
+        public Transform NextNode => _targetStation;     // Gidilen düğüm
 
         private void Awake()
         {
@@ -149,7 +155,10 @@ namespace Game.Runtime
                 float angle = Vector3.SignedAngle(incoming, route.position - node.position, Vector3.up);
                 if (angle < minAngle) { minAngle = angle; leftmost = route; }
                 if (angle > maxAngle) { maxAngle = angle; rightmost = route; }
-                if (Mathf.Abs(angle) > maxTurn) { maxTurn = Mathf.Abs(angle); sharpest = route; }
+
+                float turn = Mathf.Abs(angle);
+                bool tooSharp = cameFrom != null && turn > MaxAutoTurnAngle; // İlk kalkışta geliş yönü yok, sınır da yok
+                if (turn > maxTurn && !tooSharp) { maxTurn = turn; sharpest = route; }
             }
 
             isJunction = optionCount > 1;
@@ -165,7 +174,7 @@ namespace Game.Runtime
 
             // Seçim yoksa en keskin dönüş: tren aynı halkada dönmeye devam eder.
             // Böylece karşı tarafa geçmek oyuncunun kararı olur, oyun kendi kendine kazanılmaz.
-            return sharpest;
+            return sharpest != null ? sharpest : leftmost;
         }
 
         // HUD için: yaklaşan düğümde makas varsa, trenin hangi yola gireceğini önceden söyler.

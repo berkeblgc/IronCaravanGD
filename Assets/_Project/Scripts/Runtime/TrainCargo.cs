@@ -41,6 +41,17 @@ namespace Game.Runtime
         public int CurrentCapacity => Mathf.Min(wagonCount * passengersPerWagon, MaxHardCapacity);
         public PassengerData GetPassengerAt(int index) => _passengers[index];
 
+        // Trende bu renge gidecek kaç yolcu var? Yol önerisi bunu kullanır.
+        public int CountPassengersFor(StationColor color)
+        {
+            int count = 0;
+            for (int i = 0; i < _passengerCount; i++)
+            {
+                if (_passengers[i].TargetColor == color) count++;
+            }
+            return count;
+        }
+
         // Dolu vagon sökülemez. Yoksa oyuncu yolcuyu alıp vagonu atarak bedava hızlanırdı.
         public bool CanRemoveWagon => _passengerCount <= (wagonCount - 1) * passengersPerWagon;
 
@@ -135,6 +146,7 @@ namespace Game.Runtime
 
             Score += earned;
             TotalDelivered += delivered;
+            station.AddDelivered(delivered); // Bitişteki istasyon sıralaması için
 
             // Seri büyüdükçe teslimat sesi incelir.
             GameEvents.PlaySound(SoundType.Deliver, 1f + 0.12f * (StreakMultiplier - 1));

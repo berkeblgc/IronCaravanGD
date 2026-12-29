@@ -1,6 +1,5 @@
 // RingQueue<T>: Dairesel dizi ile kuyruk (queue). İlk giren ilk çıkar (FIFO).
-// Oyunda nerede? 1) Perondaki yolcu sırası: ilk gelen ilk biner.
-//                2) Telgraf mesajları: mesajlar geliş sırasıyla gösterilir.
+// Oyunda nerede? Perondaki yolcu sırası: ilk gelen ilk biner.
 // Neden dairesel? Normal dizide baştan eleman çıkarınca herkes bir adım kayar: O(n).
 // Burada sadece _head ilerler: O(1). Dizinin sonuna gelen indeks % ile başa döner.
 // Not: Eskiden buradaki "using UnityEditor" satırı oyunun build alınmasını engelliyordu, kaldırıldı.

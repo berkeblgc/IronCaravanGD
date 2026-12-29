@@ -39,6 +39,10 @@ namespace Game.Runtime
         public float OverflowProgress => Mathf.Clamp01(_overflowTimer / overflowLimitSeconds);
         public int WaitingVipCount => _vipCount;
 
+        // Bu vardiyada burada inen yolcu sayısı. Bitiş ekranındaki sıralama bunu kullanır.
+        public int DeliveredCount { get; private set; }
+        public void AddDelivered(int amount) => DeliveredCount += amount;
+
         public int GetWaitingCount(StationColor targetColor) => _colorCounts[(int)targetColor];
         public PassengerData GetPassengerAt(int index) => _passengerQueue[index];
 
@@ -88,7 +92,7 @@ namespace Game.Runtime
             {
                 _alarmGiven = true; // Alarm her dolmada bir kez çalsın, her karede değil.
                 GameEvents.PlaySound(SoundType.Alarm);
-                GameEvents.SendTelegraph($"DİKKAT: {stationName} doldu, taşmak üzere!");
+                GameEvents.SendTelegraph($"DİKKAT: {stationName} doldu, taşmak üzere!", TelegraphPriority.Urgent);
             }
 
             _overflowTimer += Time.deltaTime;
@@ -135,7 +139,7 @@ namespace Game.Runtime
             if (isVIP)
             {
                 _vipCount++;
-                GameEvents.SendTelegraph($"{stationName}: VIP yolcu bekliyor!");
+                GameEvents.SendTelegraph($"{stationName}: VIP yolcu bekliyor!", TelegraphPriority.Vip);
             }
             QueueChanged?.Invoke();
         }

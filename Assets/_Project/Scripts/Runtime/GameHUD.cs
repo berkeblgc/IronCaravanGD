@@ -5,6 +5,7 @@
 // yolcular kağıt bilet olarak, istasyon isimleri emaye levhalarda görünür.
 
 using UnityEngine;
+using Game.Collections;
 
 namespace Game.Runtime
 {
@@ -33,6 +34,7 @@ namespace Game.Runtime
         [SerializeField] private Texture2D ticketTexture;  // İki ucu tırtıklı bilet
         [SerializeField] private Texture2D keyTexture;     // Klavye tuşu
         [SerializeField] private Texture2D arrowTexture;   // Yukarı bakan ok
+        [SerializeField] private Texture2D chevronTexture; // Önerilen yolun ray işareti (beyaz, rengi kodda verilir)
         [SerializeField] private Texture2D starTexture;    // VIP yıldızı
         [SerializeField] private Texture2D locoTexture;    // Lokomotif silueti
         [SerializeField] private Texture2D stampTexture;   // Mühür çerçevesi
@@ -40,6 +42,7 @@ namespace Game.Runtime
         private Station[] _stations;
         private TrainManager _train;
         private TelegraphFeed _telegraph;
+        private RouteAdvisor _advisor;
         private Camera _mainCam;
 
         // Arayüzün büyütme oranı. Küçük pencerede ve 4K ekranda da okunabilsin diye var.
@@ -53,12 +56,13 @@ namespace Game.Runtime
         private float _nextTextRefresh;
         private string _shiftText, _streakText, _loadText, _spareText, _rewindText;
         private string[] _stationCountTexts;
+        private string[] _rankingTexts; // Bitişte istasyon sıralaması. Bitene kadar boş (null).
 
         // Tabeladaki dönen rakamlar.
         private readonly FlapText _timeFlaps = new FlapText(5);
         private readonly FlapText _deliveryFlaps = new FlapText(5);
         private readonly FlapText _scoreFlaps = new FlapText(6);
-        private readonly FlapText _titleFlaps = new FlapText(12);
+        private readonly FlapText _titleFlaps = new FlapText(14); // En uzun başlık: "CANYON EXPRESS" (14 karakter)
 
         // Kısa animasyonların başlangıç anları.
         private int _lastScore;
@@ -97,6 +101,7 @@ namespace Game.Runtime
             _stationCountTexts = new string[_stations.Length];
             _train = FindFirstObjectByType<TrainManager>();
             _telegraph = FindFirstObjectByType<TelegraphFeed>();
+            _advisor = FindFirstObjectByType<RouteAdvisor>();
         }
 
         // Yazı ve kutu stilleri. İlk çizimde bir kez kurulur.
@@ -140,6 +145,7 @@ namespace Game.Runtime
                 return; // Menüde oyun göstergelerine gerek yok
             }
 
+            DrawSuggestedPath(); // Levhalardan önce: işaretler yazıların üstüne binmesin
             DrawStationBadges();
             DrawNextRouteMarker();
             DrawLocomotiveDirection();
@@ -363,6 +369,62 @@ namespace Game.Runtime
             DrawRotated(center, pulse, arrowTexture, Color.white, angle);
         }
 
+        // Önerilen istasyona giden en kısa yol: rayın üstünde, istasyona doğru akan pirinç işaretler.
+        // Yeşil ok "tren nereye gidecek", pirinç işaretler "nereye gitmesi iyi olur" demektir.
+        private void DrawSuggestedPath()
+        {
+            if (_mainCam == null || _advisor == null) return;
+
+            // Yeşil ok zaten önerilen yolu gösteriyorsa altında kalan işaretleri çizme, üst üste binmesinler.
+            bool followsPath = _advisor.Path.Count > 1
+                && locomotive.TryGetNextRoute(out _, out Transform route) && route == _advisor.Path[1];
+
+            int number = 0; // Yolun başından kaçıncı işaret? Işık dalgası buna göre sırayla geçer.
+            for (int i = 0; i < _advisor.Path.Count - 1; i++)
+            {
+                Vector3 from = _advisor.Path[i].position;
+                Vector3 to = _advisor.Path[i + 1].position;
+                float length = Vector3.Distance(from, to);
+                int marks = Mathf.RoundToInt(length / 1.5f); // Uzun rayda daha çok işaret
+
+                for (int k = 0; k < marks; k++, number++)
+                {
+                    float t = (k + 0.5f) / marks;
+                    if (i == 0 && followsPath && t * length < 4.6f) continue;
+                    if (!TryWorldToGui(Vector3.Lerp(from, to, t), out Vector2 center)) continue;
+                    if (!TryWorldToGui(Vector3.Lerp(from, to, t + 0.05f), out Vector2 ahead)) continue;
+
+                    // 0 = sönük, 1 = parlak. Dalga her 5 işarette bir tekrarlanır ve hedefe doğru yürür.
+                    float wave = Mathf.Repeat(Time.unscaledTime * 1.4f - number * 0.2f, 1f);
+                    float glow = 1f - Mathf.Min(1f, wave * 2f);
+
+                    float angle = Mathf.Atan2(ahead.x - center.x, center.y - ahead.y) * Mathf.Rad2Deg;
+                    Color color = new Color(
+                        Mathf.Lerp(Brass.r, 1f, glow), Mathf.Lerp(Brass.g, 0.93f, glow), Mathf.Lerp(Brass.b, 0.66f, glow),
+                        Mathf.Lerp(0.8f, 1f, glow));
+                    DrawRotated(center, 25f + 6f * glow, chevronTexture, color, angle);
+                }
+            }
+        }
+
+        // Önerilen istasyonun levhasına iki çubukla asılı küçük gar tabelası.
+        private void DrawSuggestedSign(float centerX, float bottomY)
+        {
+            const float w = 132f, h = 34f;
+            Rect sign = new Rect(Mathf.Round(centerX - w * 0.5f), bottomY - h - 8f, w, h);
+
+            DrawSolidRect(new Rect(sign.x + 20f, sign.y + h - 4f, 4f, 14f), Ink);
+            DrawSolidRect(new Rect(sign.x + w - 24f, sign.y + h - 4f, 4f, 14f), Ink);
+            DrawSliced(new Rect(sign.x - 2f, sign.y - 2f, w + 4f, h + 4f), _panelStyle, Ink);
+            DrawSliced(sign, _panelStyle, IronGreen);
+            DrawSliced(new Rect(sign.x + 2f, sign.y + 2f, w - 4f, h - 4f), _outlineStyle, Brass);
+
+            // Aşağıdaki levhayı gösteren, hafifçe inip çıkan işaret
+            float bob = 1.5f * Mathf.Sin(Time.unscaledTime * 5f);
+            DrawRotated(new Vector2(sign.x + 23f, sign.y + h * 0.5f + bob), 20f, chevronTexture, Brass, 180f);
+            DrawText(new Rect(sign.x + 34f, sign.y, w - 42f, h), "Önerilen", 22, Bone);
+        }
+
         // İstasyonların emaye levhaları: isim, bekleyen yolcular ve taşma çubuğu.
         private void DrawStationBadges()
         {
@@ -395,6 +457,9 @@ namespace Game.Runtime
                 DrawText(new Rect(x + w - 50f, y, 42f, 34f), _stationCountTexts[i], 22, nameColor, TextAnchor.MiddleRight);
 
                 DrawWaitingSlots(st, x + 9f, y + 41f);
+
+                // En kısa yolun gittiği istasyon
+                if (_advisor != null && _advisor.Target == st) DrawSuggestedSign(x + w * 0.5f, y - 3f);
 
                 if (overflowing)
                 {
@@ -587,21 +652,43 @@ namespace Game.Runtime
 
         private void DrawPauseScreen(GameManager game)
         {
-            Rect panel = DrawPanel(560f, 300f, "DURAKLATILDI");
+            Rect panel = DrawPanel(560f, 300f, "DURAKLATILDI "); // Sondaki boşluk: 12 harf, 14 yaprağın ortasında dursun
             float x = panel.x + 110f;
             if (DrawButton(new Rect(x, panel.y + 104f, 340f, 54f), "Devam et", "Esc", true)) game.TogglePause();
             if (DrawButton(new Rect(x, panel.y + 168f, 340f, 48f), "Baştan başla", "R", false)) game.RestartGame();
             if (DrawButton(new Rect(x, panel.y + 226f, 340f, 48f), "Ana menü", null, false)) game.GoToMenu();
         }
 
+        // İstasyonları inen yolcu sayısına göre çoktan aza dizer. Bitişte bir kez çalışır.
+        private void BuildRanking()
+        {
+            // Asıl _stations dizisinin sırası bozulmasın diye kopyasını sıralıyoruz.
+            Station[] ranked = new Station[_stations.Length];
+            int[] points = new int[_stations.Length];
+            for (int i = 0; i < _stations.Length; i++)
+            {
+                ranked[i] = _stations[i];
+                points[i] = _stations[i].DeliveredCount;
+            }
+
+            InsertionSort.SortDescending(ranked, points);
+
+            _rankingTexts = new string[ranked.Length];
+            for (int i = 0; i < ranked.Length; i++)
+            {
+                _rankingTexts[i] = $"{i + 1}. {ranked[i].StationName}: {points[i]}";
+            }
+        }
+
         // Bitiş ekranı: seferin büyük bileti. Sonuç, biletin üstüne mühür olarak basılır.
         private void DrawEndScreen(GameManager game)
         {
             bool isWin = game.State == GameState.Won;
+            if (_rankingTexts == null) BuildRanking();
             DrawSolidRect(new Rect(0, 0, _width, _height), new Color(0.03f, 0.06f, 0.05f, 0.6f));
 
-            float w = 660f, h = 300f;
-            Rect ticket = new Rect(Mathf.Round((_width - w) * 0.5f), Mathf.Round(_height * 0.5f - 210f), w, h);
+            float w = 660f, h = 350f;
+            Rect ticket = new Rect(Mathf.Round((_width - w) * 0.5f), Mathf.Round(_height * 0.5f - 235f), w, h);
             DrawSliced(new Rect(ticket.x + 6f, ticket.y + 8f, w, h), _panelStyle, new Color(0f, 0f, 0f, 0.4f));
             DrawSliced(ticket, _panelStyle, Paper);
 
@@ -617,6 +704,11 @@ namespace Game.Runtime
             DrawText(new Rect(textX, ticket.y + 18f, w - 190f, 48f), title, 40, Ink, TextAnchor.MiddleLeft);
             DrawText(new Rect(textX, ticket.y + 74f, w - 196f, 64f), game.EndReason, 24, Ink, TextAnchor.UpperLeft);
             DrawText(new Rect(textX, ticket.y + 142f, w - 196f, 56f), GetEndTip(game, isWin), 22, WithAlpha(Ink, 0.8f), TextAnchor.UpperLeft);
+
+            // İstasyon sıralaması: en çok yolcu inen en üstte
+            DrawText(new Rect(textX, ticket.y + 206f, 220f, 26f), "İnen yolcu sıralaması", 20, WithAlpha(Ink, 0.7f), TextAnchor.MiddleLeft);
+            for (int i = 0; i < _rankingTexts.Length; i++)
+                DrawText(new Rect(textX, ticket.y + 234f + i * 30f, 220f, 30f), _rankingTexts[i], 24, Ink, TextAnchor.MiddleLeft);
 
             DrawStamp(new Vector2(ticket.x + w - 170f, ticket.y + h - 66f), isWin ? "VARILDI" : "İPTAL", isWin ? SignalGreen : SignalRed);
 

@@ -1,5 +1,6 @@
-// Telgraf: oyun mesajlarını sıraya (RingQueue) alır ve ekranda teker teker gösterir.
-// Neden kuyruk? Aynı anda üç mesaj gelirse üst üste binmesin, geliş sırasıyla görünsün.
+// Telgraf: oyun mesajlarını bekletir ve ekranda teker teker gösterir.
+// Neden MinHeap? Üç mesaj birden gelirse en acil olan ("istasyon taşıyor") önce görünsün.
+// Aciliyeti aynı olan mesajlar geliş sırasıyla görünür.
 
 using UnityEngine;
 using Game.Collections;
@@ -11,14 +12,19 @@ namespace Game.Runtime
         [SerializeField] private float secondsPerMessage = 2.2f;
         [SerializeField] private float secondsWhenBusy = 0.9f; // Sırada mesaj varsa daha hızlı geç
 
-        private readonly RingQueue<string> _messages = new RingQueue<string>(8);
+        private readonly MinHeap<string> _messages = new MinHeap<string>(8);
         private float _shownFor;
 
         // HUD'un çizeceği mesaj. Gösterilecek bir şey yoksa null.
         public string Current { get; private set; }
 
-        private void OnEnable() => GameEvents.TelegraphSent += _messages.Enqueue;
-        private void OnDisable() => GameEvents.TelegraphSent -= _messages.Enqueue;
+        private void OnEnable() => GameEvents.TelegraphSent += AddMessage;
+        private void OnDisable() => GameEvents.TelegraphSent -= AddMessage;
+
+        private void AddMessage(string message, TelegraphPriority priority)
+        {
+            _messages.Push(message, (int)priority); // Urgent = 0, yani en önce o çıkar
+        }
 
         private void Update()
         {
@@ -31,9 +37,9 @@ namespace Game.Runtime
                 Current = null;
             }
 
-            if (_messages.Count > 0)
+            if (_messages.TryPop(out string next))
             {
-                Current = _messages.Dequeue();
+                Current = next;
                 _shownFor = 0f;
             }
         }

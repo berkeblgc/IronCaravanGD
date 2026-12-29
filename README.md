@@ -17,6 +17,7 @@ Kontroller:
 Temel Mekanikler:
 - Renk Eşleşmeli Otomatik Biniş (RingQueue<T> <-> DoublyLinkedList<T>): Kırmızı, Mavi ve Sarı istasyonlarda sıraya dizilen 3D yolcular (FIFO), tren istasyondan geçerken otomatik olarak vagonlara yüklenir ve hedef renkteki istasyonda indirilerek puan kazandırır.
 - İstasyon Taşma Gerilimi & VIP Kargo: İstasyonlara periyodik yeni yolcular gelir; kapasite dolmaya yaklaştığında görsel alarm yanıp söner. Kuyruğa düşen süreli altın VIP kargolar zamanında teslim edilirse ekstra puan veya yeni vagon sağlar.
+- Yol Önerisi (Graph<T> + MinHeap<T>, Dijkstra): Oyun, en çok yolcunun beklediği veya gideceği istasyonu önerir ve oraya en kısa yolu rayların üstünde akan pirinç işaretlerle gösterir. Kızıl Gar ile Mavi Depo arasındaki üst ray alternatif rotadır.
 - Vagon Ağırlığı ve Taktiksel Geri Sarma (ArrayStack<T>): Vagon sayısı arttıkça tek seferde taşınan yolcu ve kombo puanı artar ancak tren yavaşlar; yanlış sapağa girildiğinde Z tuşu yığıttan geçmişi çekerek treni geri sarar.
 
 ## 4. Win / Lose Conditions (Kazanma ve Kaybetme Koşulları)
@@ -46,9 +47,12 @@ Oyun üç vardiyadan oluşur. Sayılar kodda değil, `Assets/_Project/Data` içi
 | Yapı | Oyundaki yeri | İşlem | Maliyet |
 |---|---|---|---|
 | ArrayStack<T> | Geri sarma geçmişi, vagon havuzu | Push / TryPop / TryPeek | O(1) (Push'ta büyüme anı O(n), ortalama O(1)) |
-| RingQueue<T> | Peron sırası, telgraf mesajları | Enqueue / Dequeue / indeks | O(1) (Enqueue'da büyüme anı O(n), ortalama O(1)) |
+| RingQueue<T> | Peron sırası | Enqueue / Dequeue / indeks | O(1) (Enqueue'da büyüme anı O(n), ortalama O(1)) |
 | DoublyLinkedList<T> | Vagon zinciri | AddLast / Remove | O(1) |
 | Graph<T> | Ray ağı | AddEdge / GetNeighbors | O(1) |
+| MinHeap<T> | Telgraf: en acil mesaj önce | Push / TryPop | O(log n) |
+| ShortestPath<T> (Dijkstra) | Önerilen istasyona en kısa yol | TryFind | O(E log E) |
+| InsertionSort | Bitişte istasyon sıralaması | SortDescending | O(n^2), sıralı listede O(n) |
 
 Testler: Window > General > Test Runner > EditMode > Run All
 

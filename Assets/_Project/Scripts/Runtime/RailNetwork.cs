@@ -21,6 +21,7 @@ namespace Game.Runtime
         [SerializeField] private RailConnection[] connections; // Aralarındaki raylar
 
         private Graph<Transform> _trackGraph;
+        private ShortestPath<Transform> _pathFinder;
 
         // Awake'te kurulur, çünkü lokomotif Start'ta hemen rota soracak.
         private void Awake()
@@ -40,12 +41,25 @@ namespace Game.Runtime
                     _trackGraph.AddEdge(connection.nodeA, connection.nodeB);
                 }
             }
+
+            _pathFinder = new ShortestPath<Transform>(_trackGraph, GetRailLength);
         }
 
         // Verilen düğüme rayla bağlı komşular.
         public List<Transform> GetAvailableRoutes(Transform currentStation)
         {
             return _trackGraph.GetNeighbors(currentStation);
+        }
+
+        // İki düğüm arasındaki en kısa yol. cameFrom: tren geldiği yöne dönemez, o taraf kapalı sayılır.
+        public bool TryFindPath(Transform start, Transform target, Transform cameFrom, List<Transform> path)
+        {
+            return _pathFinder.TryFind(start, target, cameFrom, path);
+        }
+
+        private static float GetRailLength(Transform a, Transform b)
+        {
+            return Vector3.Distance(a.position, b.position);
         }
 
         // Sadece editörde görünür: ray ağını Scene penceresinde mavi çizgiyle gösterir.
