@@ -1,12 +1,12 @@
 // Bir vardiyanın (bölümün) zorluk ayarları. ScriptableObject olduğu için sayılar kodda değil,
 // Assets/_Project/Data klasöründeki dosyalarda durur ve Inspector'dan değiştirilir ("Data lives in assets").
-// Yeni vardiya eklemek için: sağ tık > Create > Iron Caravan > Shift, sonra GameManager'daki listeye sürükle.
+// Yeni vardiya eklemek için: sağ tık > Create > Canyon Express > Shift, sonra GameManager'daki listeye sürükle.
 
 using UnityEngine;
 
 namespace Game.Runtime
 {
-    [CreateAssetMenu(menuName = "Iron Caravan/Shift")]
+    [CreateAssetMenu(menuName = "Canyon Express/Shift")]
     public sealed class ShiftDefinition : ScriptableObject
     {
         [SerializeField] private string displayName = "Vardiya";

@@ -1,7 +1,7 @@
-# Iron Caravan — Oyun Tasarım Dokümanı (GDD)
+# Canyon Express — Oyun Tasarım Dokümanı (GDD)
 
 ## 1. High Concept
-Iron Caravan, kanyonlardaki dallanan ray ağında renk kodlu istasyonlar arasında dinamik vagon zinciriyle yolcu ve VIP kargo taşıdığımız, yüksek tempolu izometrik bir 3D tren lojistik oyunudur. Oyuncu makasları doğru zamanda yönlendirerek taşmak üzere olan istasyon kuyruklarını boşaltır, hatalı sapaklarda bedelli geri sarma mekaniğiyle hattı kurtarır.
+Canyon Express, kanyonlardaki dallanan ray ağında renk kodlu istasyonlar arasında dinamik vagon zinciriyle yolcu ve VIP kargo taşıdığımız, yüksek tempolu izometrik bir 3D tren lojistik oyunudur. Oyuncu makasları doğru zamanda yönlendirerek taşmak üzere olan istasyon kuyruklarını boşaltır, hatalı sapaklarda bedelli geri sarma mekaniğiyle hattı kurtarır.
 
 ## 2. Core Loops (Temel Oyun Döngüsü)
 - Mikro Döngü: Makasa yaklaşırken yön seç -> Yanlış sapakta puan (yetmezse süre) bedeliyle rotayı geri sar -> İstasyondan geçerken renk eşleşmesine göre otomatik yolcu indir/bindir -> Vagon kapasitesi ile tren hızı dengesini koru.

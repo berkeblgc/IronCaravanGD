@@ -190,6 +190,6 @@ namespace Game.Runtime
         }
 
         // Her vardiyanın rekoru ayrı saklanır.
-        private static string BestScoreKey => "IronCaravan_Best_" + _shiftIndex;
+        private static string BestScoreKey => "CanyonExpress_Best_" + _shiftIndex;
     }
 }

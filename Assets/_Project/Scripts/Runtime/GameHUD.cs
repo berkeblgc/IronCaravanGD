@@ -532,7 +532,7 @@ namespace Game.Runtime
         // Ana menü: kalkış tablosu. Vardiyalar, gardaki seferler gibi listelenir.
         private void DrawMenu(GameManager game)
         {
-            Rect panel = DrawPanel(900f, 574f, "IRON CARAVAN");
+            Rect panel = DrawPanel(900f, 574f, "CANYON EXPRESS");
             float x = panel.x + 40f;
             float w = panel.width - 80f;
 

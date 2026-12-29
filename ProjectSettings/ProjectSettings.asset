@@ -13,7 +13,7 @@ PlayerSettings:
   useOnDemandResources: 0
   accelerometerFrequency: 60
   companyName: DefaultCompany
-  productName: Iron Caravan
+  productName: Canyon Express
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.13725491, g: 0.12156863, b: 0.1254902, a: 1}
@@ -852,14 +852,14 @@ PlayerSettings:
   editorAssembliesCompatibilityLevel: 1
   m_RenderingPath: 1
   m_MobileRenderingPath: 1
-  metroPackageName: Iron Caravan
+  metroPackageName: Canyon Express
   metroPackageVersion: 
   metroCertificatePath: 
   metroCertificatePassword: 
   metroCertificateSubject: 
   metroCertificateIssuer: 
   metroCertificateNotAfter: 0000000000000000
-  metroApplicationDescription: Iron Caravan
+  metroApplicationDescription: Canyon Express
   wsaImages: {}
   metroTileShortName: 
   metroTileShowName: 0
@@ -933,7 +933,7 @@ PlayerSettings:
   cloudProjectId: cc9cea0e-1fde-4139-8bd6-522154c66157
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: Iron Caravan
+  projectName: Canyon Express
   organizationId: bek0o17
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
